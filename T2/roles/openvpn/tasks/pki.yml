@@ -1,0 +1,72 @@
+---
+- name: Inicializar PKI
+  ansible.builtin.command:
+    argv:
+      - /usr/share/easy-rsa/easyrsa
+      - --batch
+      - "--pki-dir={{ vpn_pki }}"
+      - init-pki
+    creates: "{{ vpn_pki }}/private"
+
+- name: Asegurar permisos de la PKI inicializada
+  ansible.builtin.file:
+    path: "{{ vpn_pki }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Crear autoridad certificadora del tarea
+  ansible.builtin.command:
+    argv:
+      - /usr/share/easy-rsa/easyrsa
+      - --batch
+      - "--pki-dir={{ vpn_pki }}"
+      - build-ca
+      - nopass
+    creates: "{{ vpn_pki }}/ca.crt"
+  environment:
+    EASYRSA_REQ_CN: TEC-Lab-CA
+  no_log: true
+
+- name: Crear certificado y llave del servidor
+  ansible.builtin.command:
+    argv:
+      - /usr/share/easy-rsa/easyrsa
+      - --batch
+      - "--pki-dir={{ vpn_pki }}"
+      - build-server-full
+      - server
+      - nopass
+    creates: "{{ vpn_pki }}/issued/server.crt"
+  no_log: true
+
+- name: Crear certificados individuales de clientes
+  ansible.builtin.command:
+    argv:
+      - /usr/share/easy-rsa/easyrsa
+      - --batch
+      - "--pki-dir={{ vpn_pki }}"
+      - build-client-full
+      - "{{ item }}"
+      - nopass
+    creates: "{{ vpn_pki }}/issued/{{ item }}.crt"
+  loop: "{{ vpn_clients }}"
+  no_log: true
+
+- name: Generar llave tls-crypt
+  ansible.builtin.command:
+    argv:
+      - /usr/sbin/openvpn
+      - --genkey
+      - secret
+      - "{{ vpn_tls_key }}"
+    creates: "{{ vpn_tls_key }}"
+  no_log: true
+
+- name: Proteger llave tls-crypt
+  ansible.builtin.file:
+    path: "{{ vpn_tls_key }}"
+    owner: root
+    group: root
+    mode: "0600"
