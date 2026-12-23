@@ -1,0 +1,29 @@
+#!/usr/sbin/nft -f
+flush ruleset
+
+table inet vpn_filter {
+    chain input {
+        type filter hook input priority filter; policy drop;
+        iifname "lo" accept
+        ct state established,related accept
+        ip protocol icmp accept
+        meta l4proto ipv6-icmp accept
+        iifname "{{ ansible_facts.default_ipv4.interface }}" udp sport 67 udp dport 68 accept
+        iifname "{{ ansible_facts.default_ipv4.interface }}" tcp dport 22 accept
+        iifname "{{ ansible_facts.default_ipv4.interface }}" udp dport {{ vpn_port }} accept
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        ct state established,related accept
+        iifname "tun0" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 } drop
+        iifname "tun0" oifname "{{ ansible_facts.default_ipv4.interface }}" ip saddr {{ vpn_cidr }} counter accept
+    }
+}
+
+table ip vpn_nat {
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        ip saddr {{ vpn_cidr }} oifname "{{ ansible_facts.default_ipv4.interface }}" counter masquerade
+    }
+}

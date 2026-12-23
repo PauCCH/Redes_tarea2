@@ -1,0 +1,34 @@
+---
+- name: Configurar IP forwarding persistente
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-vpn-forwarding.conf
+    content: |
+      net.ipv4.ip_forward = 1
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Consultar estado de IP forwarding
+  ansible.builtin.command: sysctl -n net.ipv4.ip_forward
+  register: forwarding
+  changed_when: false
+
+- name: Habilitar forwarding en el kernel
+  ansible.builtin.command: sysctl -w net.ipv4.ip_forward=1
+  when: forwarding.stdout != "1"
+
+- name: Configurar reglas de firewall y NAT
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/nft -c -f %s
+  notify: Recargar nftables
+
+- name: Habilitar nftables
+  ansible.builtin.systemd:
+    name: nftables
+    enabled: true
+    state: started
