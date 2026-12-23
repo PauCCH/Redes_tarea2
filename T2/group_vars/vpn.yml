@@ -1,0 +1,11 @@
+vpn_endpoint: "IP_DE_LA_VM" # IP o DNS alcanzable desde el cliente
+vpn_port: 1194
+vpn_network: "10.8.0.0"
+vpn_netmask: "255.255.255.0"
+vpn_cidr: "10.8.0.0/24"
+vpn_dns: "1.1.1.1"
+vpn_clients:
+  - estudiante1
+  - estudiante2
+vpn_pki: /etc/openvpn/lab-pki
+vpn_tls_key: /etc/openvpn/server/tls-crypt.key

@@ -1,0 +1,6 @@
+---
+- name: Configurar servidor OpenVPN
+  hosts: vpn
+  become: true
+  roles:
+    - openvpn
