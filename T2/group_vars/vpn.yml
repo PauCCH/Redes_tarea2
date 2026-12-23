@@ -1,4 +1,4 @@
-vpn_endpoint: "IP_DE_LA_VM" # IP o DNS alcanzable desde el cliente
+vpn_endpoint: "192.168.5.187" # IP o DNS alcanzable desde el cliente
 vpn_port: 1194
 vpn_network: "10.8.0.0"
 vpn_netmask: "255.255.255.0"
