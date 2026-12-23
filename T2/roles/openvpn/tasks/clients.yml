@@ -1,0 +1,14 @@
+---
+- name: Crear carpeta local para perfiles privados
+  ansible.builtin.file:
+    path: "{{ playbook_dir }}/profiles"
+    state: directory
+    mode: "0700"
+  delegate_to: localhost
+  become: false
+
+- name: Generar perfil para cada cliente
+  ansible.builtin.include_tasks: client.yml
+  loop: "{{ vpn_clients }}"
+  loop_control:
+    loop_var: vpn_client

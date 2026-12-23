@@ -1,0 +1,21 @@
+---
+- name: Leer materiales criptográficos del cliente
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop:
+    - "{{ vpn_pki }}/ca.crt"
+    - "{{ vpn_pki }}/issued/{{ vpn_client }}.crt"
+    - "{{ vpn_pki }}/private/{{ vpn_client }}.key"
+    - "{{ vpn_tls_key }}"
+  register: vpn_material
+  no_log: true
+
+- name: Crear perfil privado en nodo de control
+  ansible.builtin.template:
+    src: client.ovpn.j2
+    dest: "{{ playbook_dir }}/profiles/{{ vpn_client }}.ovpn"
+    mode: "0600"
+  delegate_to: localhost
+  become: false
+  no_log: true
+  diff: false
