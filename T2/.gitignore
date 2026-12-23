@@ -1,0 +1,6 @@
+/profiles/
+*.ovpn
+*.pem
+*.key
+*.p12
+*.retry
