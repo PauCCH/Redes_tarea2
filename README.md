@@ -217,21 +217,43 @@ En la segunda ejecución no se regeneraron certificados ni se cambiaron las regl
 | `ss -lun` | Escucha en UDP `0.0.0.0:1194` |
 | `sysctl net.ipv4.ip_forward` | `1` |
 | `ls -l profiles/` | `estudiante1.ovpn` y `estudiante2.ovpn`, con permisos `-rw-------` |
-| `nft list ruleset` | PENDIENTE |
+| `nft list ruleset` | Tablas `vpn_filter` (política `drop`) y `vpn_nat` (`masquerade`), sin reglas duplicadas |
 
 ### 5.9 Conexión y análisis del tráfico
 
 | Prueba | Antes de conectar | Conectado |
 |---|---|---|
-| IP pública del cliente | PENDIENTE | PENDIENTE |
-| IP del túnel | Ninguna | PENDIENTE |
-| Rutas `0.0.0.0/1` y `128.0.0.0/1` | No existen; la ruta por defecto usa `192.168.5.50` | PENDIENTE |
-| `ping 10.8.0.1` | Sin respuesta (100 % perdidos) | PENDIENTE |
-| Contadores de NAT | PENDIENTE | PENDIENTE |
+| IP pública del cliente | `190.x.x.x` | La misma, e igual a la del servidor |
+| IP del túnel | Ninguna | `10.8.0.2/24` |
+| Rutas `0.0.0.0/1` y `128.0.0.0/1` | No existen; la ruta por defecto usa `192.168.5.50` | Ambas van por `10.8.0.1` |
+| `ping 10.8.0.1` | Sin respuesta (100 % perdidos) | Responde |
 
-La VM y el cliente salen a Internet por el mismo router, así que la IP pública puede ser la misma antes y después de conectarse. Por eso el túnel se demuestra con las rutas, la IP TUN, las capturas y los contadores de NAT.
+Capturas: [antes, IP](T2/docs/img/5.9.antesConectar.png), [antes, rutas](T2/docs/img/5.9.antesConectar2.png), [conectado](T2/docs/img/5.9.despuesVPN.png) y [tráfico en el servidor](T2/docs/img/ping.png).
 
-> **PENDIENTE:** captura de `tcpdump` en la interfaz de salida (UDP 1194 cifrado) y en `tun0` (paquetes IP originales).
+La VM y el cliente salen a Internet por el mismo router, así que la IP pública es la misma antes y después de conectarse. Por eso el túnel se demuestra con las rutas, la IP TUN, las capturas de tráfico y los contadores de NAT.
+
+**Interfaz física (`enp0s3`):** solo se ven datagramas UDP cifrados entre el cliente y el servidor. No se distingue que dentro va un ping a `1.1.1.1`.
+
+```text
+IP 192.168.5.184.58307 > 192.168.5.187.1194: UDP, length 84
+IP 192.168.5.187.1194 > 192.168.5.184.58307: UDP, length 84
+```
+
+**Interfaz del túnel (`tun0`):** se ven los paquetes IP originales, ya descifrados.
+
+```text
+IP 10.8.0.2 > 1.1.1.1: ICMP echo request, id 1, seq 1042, length 40
+IP 1.1.1.1 > 10.8.0.2: ICMP echo reply, id 1, seq 1042, length 40
+```
+
+**Contadores de nftables:** el tráfico del cliente pasó por las reglas de reenvío y de NAT.
+
+```text
+iifname "tun0" oifname "enp0s3" ip saddr 10.8.0.0/24 counter packets 130 bytes 22346 accept
+ip saddr 10.8.0.0/24 oifname "enp0s3" counter packets 110 bytes 11669 masquerade
+```
+
+El contador de NAT es menor que el de reenvío, porque la tabla de NAT solo evalúa el primer paquete de cada conexión.
 
 ## Problemas encontrados
 
