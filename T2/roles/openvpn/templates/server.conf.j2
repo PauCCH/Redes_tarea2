@@ -1,0 +1,22 @@
+port {{ vpn_port }}
+proto udp4
+dev tun0
+topology subnet
+server {{ vpn_network }} {{ vpn_netmask }}
+
+ca {{ vpn_pki }}/ca.crt
+cert {{ vpn_pki }}/issued/server.crt
+key {{ vpn_pki }}/private/server.key
+dh none
+tls-crypt {{ vpn_tls_key }}
+tls-version-min 1.2
+remote-cert-tls client
+data-ciphers AES-256-GCM:AES-128-GCM
+
+push "redirect-gateway def1"
+push "dhcp-option DNS {{ vpn_dns }}"
+
+keepalive 10 120
+persist-key
+persist-tun
+verb 3
