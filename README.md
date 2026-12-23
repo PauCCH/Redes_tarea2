@@ -299,7 +299,7 @@ El código de los playbooks, tareas, handlers y plantillas proviene del enunciad
 
 ### Uso de inteligencia artificial
 
-Se utilizó Claude Code para planificar el trabajo, transcribir el código del enunciado, validar la sintaxis y organizar la información para redactar esta documentación.
+Se utilizó Claude Code para planificar el trabajo, transcribir el código del enunciado, validar la sintaxis, creación de diagramas y organizar la información para redactar esta documentación.
 
 ### Documentación
 
